@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart To-Do List</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(120deg,#74ebd5,#9face6);
+    display: flex;
+    justify-content: center;
+    margin-top: 40px;
+}
+
+.container {
+    background: white;
+    width: 420px;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+}
+
+h2 {
+    text-align: center;
+}
+
+input, select, button {
+    padding: 8px;
+    margin: 5px 0;
+    width: 100%;
+}
+
+button {
+    background: #4CAF50;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+button:hover {
+    background: #45a049;
+}
+
+.task {
+    background: #f4f4f4;
+    margin: 8px 0;
+    padding: 8px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.completed {
+    text-decoration: line-through;
+    color: gray;
+}
+
+.high { border-left: 5px solid rgb(117, 23, 23); }
+.medium { border-left: 5px solid rgb(33, 23, 6); }
+.low { border-left: 5px solid green; }
+
+.stats {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+.filter button {
+    width: 32%;
+    margin-top: 10px;
+    background: #2196F3;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>Smart To-Do List</h2>
+
+<input type="text" id="taskText" placeholder="Enter task">
+<input type="date" id="dueDate">
+
+<select id="priority">
+    <option value="low">Low Priority</option>
+    <option value="medium">Medium Priority</option>
+    <option value="high">High Priority</option>
+</select>
+
+<button onclick="addTask()">Add Task</button>
+
+<div class="filter">
+    <button onclick="filterTasks('all')">All</button>
+    <button onclick="filterTasks('completed')">Completed</button>
+    <button onclick="filterTasks('pending')">Pending</button>
+</div>
+
+<div id="taskList"></div>
+
+<div class="stats" id="stats"></div>
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let currentFilter = "all";
+
+function save() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function addTask() {
+    let text = taskText.value.trim();
+    let date = dueDate.value;
+    let priority = document.getElementById("priority").value;
+
+    if(text === "") {
+        alert("Enter task!");
+        return;
+    }
+
+    tasks.push({
+        text, date, priority, completed:false
+    });
+
+    taskText.value = "";
+    dueDate.value = "";
+
+    save();
+    render();
+}
+
+function toggle(index) {
+    tasks[index].completed = !tasks[index].completed;
+    save();
+    render();
+}
+
+function del(index) {
+    tasks.splice(index,1);
+    save();
+    render();
+}
+
+function filterTasks(type) {
+    currentFilter = type;
+    render();
+}
+
+function render() {
+    let list = document.getElementById("taskList");
+    list.innerHTML = "";
+
+    let filtered = tasks.filter(t => {
+        if(currentFilter === "completed") return t.completed;
+        if(currentFilter === "pending") return !t.completed;
+        return true;
+    });
+
+    filtered.forEach((task,i) => {
+        let div = document.createElement("div");
+        div.className = `task ${task.priority} ${task.completed ? "completed":""}`;
+        div.innerHTML = `
+            <span onclick="toggle(${i})">
+            ${task.text} <br>
+            <small>Due: ${task.date || "N/A"}</small>
+            </span>
+            <button onclick="del(${i})">X</button>
+        `;
+        list.appendChild(div);
+    });
+
+    let completed = tasks.filter(t=>t.completed).length;
+    document.getElementById("stats").innerText =
+        `Total: ${tasks.length} | Completed: ${completed} | Pending: ${tasks.length-completed}`;
+}
+
+render();
+</script>
+
+</body>
+</html>
